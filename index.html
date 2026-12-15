@@ -131,7 +131,7 @@ var SB=supabase.createClient('https://zdkemvxnrlvyvpqhoarh.supabase.co','sb_publ
 var DAY=864e5,n0=new Date(),T0=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()).getTime();
 function at(d,h,m){return T0+d*DAY+(h==null?10:h)*36e5+(m||0)*6e4}
 var EST={nueva:'La atiende el bot',contactado:'Falta agendar la entrevista',agendada:'Entrevista agendada',seg:'En seguimiento',llamada:'Segunda llamada agendada',visita:'Visita agendada',gano:'Señó',perdido:'Perdido'};
-var MOT=['No tiene terreno','Precio','No contestó más','Compró en otro lado','Plazo de entrega'];
+var MOT=['No le interesa','No tiene terreno','Precio','No contestó más','Compró en otro lado','Plazo de entrega'];
 var TIPO={entrevista:'Entrevista',llamada:'Segunda llamada',visita:'Visita al showroom'};
 var C=[],seq=0,tab='hoy',filtro='todos',busca='',cur=null;
 function t(txt,f,tipo,hecha){return{txt:txt,f:f,tipo:tipo||'seg',hecha:!!hecha}}
