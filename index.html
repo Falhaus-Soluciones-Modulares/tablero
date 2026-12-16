@@ -108,6 +108,7 @@ dialog::backdrop{background:rgba(26,26,26,.5)}
   .brand small{display:none}
   .tabs{gap:0} .tabs button{padding:10px 9px}
 }
+.gq{margin:10px 0 8px}.gq input{width:100%;box-sizing:border-box;padding:11px 14px;border:0;border-radius:8px;background:var(--bone);color:var(--ink);font:inherit}.hallados{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
 .brand small button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:0;font:inherit;letter-spacing:inherit;text-transform:inherit}
 .login{max-width:420px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px}
 .login img{height:40px;width:auto;align-self:flex-start}
@@ -136,6 +137,7 @@ dialog::backdrop{background:rgba(26,26,26,.5)}
 <div class="login gut" id="login" hidden><img src="img/logo.svg" alt="Falhaus"><h1>Tablero de seguimiento</h1><p class="muted" id="l-txt">Poné tu mail y te mandamos un link para entrar. No hace falta contraseña.</p><input type="email" id="l-mail" placeholder="tu mail" aria-label="Tu mail" autocomplete="email"><button class="btn" data-act="entrar">Mandarme el link</button><p class="muted" id="l-msg" role="status"></p></div>
 <div class="top gut" id="app-top" hidden><div class="in">
   <div class="brand"><img src="img/logo.svg" alt="Falhaus"><span>Tablero de seguimiento</span><small><span id="yo"></span><br><span id="sync"></span> · <button data-act="salir">Salir</button></small></div>
+  <div class="gq"><input type="search" id="gq" placeholder="Buscar en todos los contactos: nombre, teléfono, mail, zona, modelo o cualquier dato" aria-label="Buscar en todos los contactos" autocomplete="off"></div>
   <div class="tabs" role="tablist" id="tabs"></div>
 </div></div>
 <main class="gut" id="view" hidden></main>
@@ -255,11 +257,14 @@ function vHoy(){var a=todasF(),late=a.filter(function(o){return o.k.f<T0}).sort(
   return oriChips()+'<div class="kpis"><div class="kpi"><b>'+a.filter(function(o){return o.k.tipo==='entrevista'&&o.k.f>=T0&&o.k.f<T0+DAY}).length+'</b><span>Entrevistas de hoy</span></div><div class="kpi'+(late.length?' alert':'')+'"><b>'+late.length+'</b><span>Seguimientos atrasados</span></div><div class="kpi"><b>'+hoy.length+'</b><span>Para hacer hoy</span></div><div class="kpi"><b>'+prox.length+'</b><span>En los próximos 7 días</span></div></div><div><button class="btn ghost" data-act="aviso">Ver el aviso de hoy</button></div>'+
   grupo('Atrasados',late,'late','No hay nada atrasado.')+grupo('Para hoy',hoy,'','No queda nada para hoy.')+grupo('Próximos 7 días',prox,'','No hay nada agendado.')}
 
-function vContactos(){var q=busca.toLowerCase(),B=C.filter(function(c){return enOri(c)&&(!etf||etq(c)===etf)}),L=B.filter(function(c){return(filtro==='todos'||c.estado===filtro)&&(!q||(c.nombre+' '+(c.modelo||'')+' '+(c.zona||'')+' '+(c.tel||'')).toLowerCase().indexOf(q)>-1)});
+function norm(x){return String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function textos(o,a){if(typeof o==='string')a.push(o);else if(o&&typeof o==='object')for(var k in o)textos(o[k],a);return a}
+function coincide(c,q){var h=norm(textos(c,[]).join(' ')),d=q.replace(/\D/g,'');if(d.length>=4&&/^[\d\s()+.-]+$/.test(q))return h.replace(/[\s()+.-]/g,'').indexOf(d)>-1;return norm(q).split(/\s+/).every(function(w){return h.indexOf(w)>-1})}
+function vContactos(){var q=busca.toLowerCase(),B=C.filter(function(c){return enOri(c)&&(!etf||etq(c)===etf)}),L=q?C.filter(function(c){return coincide(c,q)}):B.filter(function(c){return filtro==='todos'||c.estado===filtro});
   if(orden!=='def')L=L.slice().sort(function(x,y){return orden==='calor'?calor(etq(x))-calor(etq(y)):orden==='viejo'?ultF(x)-ultF(y):ultF(y)-ultF(x)});
   var chips='<button data-act="filtro" data-f="todos" aria-pressed="'+(filtro==='todos')+'">Todos '+B.length+'</button>'+Object.keys(EST).map(function(e){var n=B.filter(function(c){return c.estado===e}).length;return '<button data-act="filtro" data-f="'+e+'" aria-pressed="'+(filtro===e)+'">'+EST[e]+' '+n+'</button>'}).join('');
   var rows=L.map(function(c){var k=pend(c)[0];return '<div class="row'+(k&&tarde(k)?' is-late':'')+'"><button class="main" data-act="open" data-id="'+c.id+'"><span class="who"><b>'+esc(c.nombre)+'</b><small>'+tag(c)+esc(dat(c))+(c.terreno?' · '+esc(c.terreno):'')+' · Último contacto: '+hace(c)+'</small></span><span class="what">'+(k?esc(k.txt)+'<small>'+(tarde(k)?'Atrasado, era '+dia(k.f):cuando(k))+'</small>':'<small>'+(c.estado==='perdido'?'Motivo: '+esc(c.motivo||'sin anotar'):c.estado==='mails'?'Mails: '+esc(c.flujo||'')+(c.mail?'':' · falta el mail'):'Sin próximo paso')+'</small>')+'</span>'+pill(c.estado)+'</button></div>'}).join('');
-  return '<div class="bar"><input type="search" id="q" placeholder="Buscar por nombre, modelo, zona o teléfono" aria-label="Buscar contacto" value="'+esc(busca)+'"><select id="ord" aria-label="Orden" style="padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--white)"><option value="def"'+(orden==='def'?' selected':'')+'>Orden: como entraron</option><option value="calor"'+(orden==='calor'?' selected':'')+'>Más calientes primero</option><option value="viejo"'+(orden==='viejo'?' selected':'')+'>Sin contacto hace más tiempo</option><option value="nuevo"'+(orden==='nuevo'?' selected':'')+'>Contacto más reciente</option></select><button class="btn" data-act="nuevo">Agregar contacto a mano</button></div>'+oriChips()+'<div class="ori"><span>En qué estado están:</span></div><div class="chips">'+chips+'</div><div class="list" id="lista">'+(rows||'<p class="empty">No hay contactos con ese filtro.</p>')+'</div>'}
+  return (busca?'<p class="hallados"><span><b>'+L.length+'</b> resultado'+(L.length===1?'':'s')+' para "'+esc(busca)+'", buscando en todos los contactos.</span><button class="btn ghost" data-act="limpiar">Borrar búsqueda</button></p>':'')+'<div class="bar"><select id="ord" aria-label="Orden" style="padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--white)"><option value="def"'+(orden==='def'?' selected':'')+'>Orden: como entraron</option><option value="calor"'+(orden==='calor'?' selected':'')+'>Más calientes primero</option><option value="viejo"'+(orden==='viejo'?' selected':'')+'>Sin contacto hace más tiempo</option><option value="nuevo"'+(orden==='nuevo'?' selected':'')+'>Contacto más reciente</option></select><button class="btn" data-act="nuevo">Agregar contacto a mano</button></div>'+oriChips()+'<div class="ori"><span>En qué estado están:</span></div><div class="chips">'+chips+'</div><div class="list" id="lista">'+(rows||'<p class="empty">No hay contactos con ese filtro.</p>')+'</div>'}
 
 function vCal(){var a=todasF(),h='';for(var d=0;d<14;d++){var f0=T0+d*DAY,x=new Date(f0),it=a.filter(function(o){return o.k.f>=f0&&o.k.f<f0+DAY});
     h+='<div class="day'+(d===0?' today':'')+(it.length?'':' none')+'"><b>'+(d===0?'Hoy · ':'')+DIAS[x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1)+'</b>'+it.map(function(o){return '<button class="ev e-'+o.k.tipo+'" data-act="open" data-id="'+o.c.id+'"><b>'+(o.k.tipo==='seg'||o.k.tipo==='contestar'?esc(o.k.txt):hora(o.k.f)+' · '+esc(TIPO[o.k.tipo]))+'</b>'+esc(o.c.nombre)+'</button>'}).join('')+'</div>'}
@@ -333,6 +338,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-ac
   else if(a==='csv'){csv();return}
   else if(a==='orig'){orig=b.dataset.o;filtro='todos'}
   else if(a==='etfx'){etf=''}
+  else if(a==='limpiar'){busca='';document.getElementById('gq').value=''}
   else if(a==='vermas'){verMas[b.dataset.g]=!verMas[b.dataset.g]}
   else if(a==='amails'){cur.flujo=(cur.ent||cur.vis)?'Tuvo entrevista y no compró':'Consultó y no llegó a la entrevista';estado(cur,'mails');log(cur,'Pasa a mails informativos: '+cur.flujo);if(!cur.mail)toast('Quedó en la lista, pero falta cargarle el mail.')}
   else if(a==='mcopy'){navigator.clipboard.writeText(document.getElementById('ms-x').value).then(function(){toast('Mensaje copiado.')},function(){toast('No se pudo copiar. Seleccioná el texto y copialo a mano.')});return}
@@ -340,7 +346,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-ac
   render()});
 document.addEventListener('change',function(ev){if(ev.target.id==='rs-r'){document.getElementById('rs-fw').hidden=!(ev.target.value==='rell'||ev.target.value==='vis');return}if(ev.target.id==='ord'){orden=ev.target.value;render();return}if(ev.target.id==='etf'){etf=ev.target.value;render();return}if(!cur)return;if(ev.target.id==='ms-t'){document.getElementById('ms-x').value=msgTxt(cur,ev.target.value);return}if(ev.target.id==='es'){estado(cur,ev.target.value);render()}var F={'f-m':['modelo','Modelo'],'f-z':['zona','Zona'],'f-te':['terreno','Terreno'],'f-t':['tel','Teléfono'],'f-ma':['mail','Mail']}[ev.target.id];if(F){var nv=ev.target.value.trim();if(nv!==(cur[F[0]]||'')){cur[F[0]]=nv;toast('Dato guardado.');render()}}
   if(ev.target.id==='mo'){cur.motivo=ev.target.value;if(cur.motivo)log(cur,'Perdido: '+cur.motivo);render()}});
-document.addEventListener('input',function(ev){if(ev.target.id!=='q')return;busca=ev.target.value;var s=ev.target.selectionStart;render();var q=document.getElementById('q');q.focus();q.setSelectionRange(s,s)});
+document.addEventListener('input',function(ev){if(ev.target.id!=='gq')return;busca=ev.target.value.trim();if(busca)tab='contactos';render()});
 document.getElementById('dlg').addEventListener('close',function(){cur=null;avisoOn=false});
 function waNum(x){var d=String(x||'').replace(/\D/g,'');if(!d)return'';if(d.length===10)d='549'+d;else if(d.length===12&&d.indexOf('54')===0)d='549'+d.slice(2);return d}
 function est(x){document.getElementById('sync').textContent=x}
