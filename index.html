@@ -176,6 +176,7 @@ var MSG=[
 ['seg48','Seguimiento a las 48 h','Hola [nombre], ¿cómo estás? Soy Federico de Falhaus. Te escribo para saber si pudiste ver lo que te mandé y si te quedó alguna duda.'],
 ['seg4','Seguimiento día 4','Hola [nombre], ¿pudiste avanzar con lo que hablamos? Si te sirve, coordinamos una visita al showroom para que veas la casa armada. ¿Te queda mejor [día] o [día]?'],
 ['seg7','Seguimiento día 7','Hola [nombre], no quiero molestarte. ¿Seguís con el proyecto o preferís que lo retomemos más adelante? Decime y me organizo.'],
+['meet','Link de la videollamada','Hola [nombre], te paso el link para nuestra videollamada [cuando]: [link]'],
 ['c1','Casa en stock: sigue buscando o pide info','¡Buenísimo, [nombre]! Te paso las fotos, el video y el presupuesto. Es la Nómada de 37 m² con galería techada, dos habitaciones, baño completo y cocina equipada.\n\nEn el showroom tenemos una igual armada. ¿Te gustaría venir a verla? ¿Te queda mejor [día] o [día]?'],
 ['c2','Casa en stock: pregunta el precio','Sale USD 30.140 + IVA. Está terminada: aberturas con doble vidrio, baño completo, cocina y pisos colocados. El transporte y el armado van aparte. Te paso el presupuesto con el detalle.\n\nPara que la veas bien, tenemos una igual armada en el showroom. ¿Podés pasar [día] o [día]?'],
 ['c3','Casa en stock: dónde la puede ver','La unidad está guardada, lista para despachar, por eso la entrega es inmediata. En el showroom tenemos una igual armada para que la recorras.\n\n¿Te queda mejor [día] o [día]?'],
@@ -186,8 +187,9 @@ var MSG=[
 ['c8','Casa en stock: ya compró','¡Gracias por avisarme, [nombre]! Te deseo lo mejor con tu casa. Cualquier cosa, acá estamos.'],
 ['c9','Casa en stock: no contestó (recordatorio)','Hola [nombre], sé que el día a día es complicado, pero quería saber si viste el último mensaje que te mandé, ya que es una oportunidad única. 👆'],
 ['c10','Casa en stock: cerrar la reserva','Para reservarla se seña el 60 % y queda a tu nombre. El resto se paga [forma de pago]. Si me confirmás hoy, te la separo.']];
-function msgDef(c){var k=pend(c)[0],x=k?k.txt:'';return /48/.test(x)?'seg48':/día 4/.test(x)?'seg4':/día 7/.test(x)?'seg7':ori(c)==='camp'?'c1':'seg48'}
-function msgTxt(c,id){var m=MSG.filter(function(x){return x[0]===id})[0]||MSG[0],n=(c.nombre||'').trim().split(' ')[0];n=n?n.charAt(0).toUpperCase()+n.slice(1).toLowerCase():'';return m[2].replace(/\[nombre\]/g,n)}
+function mtk(c){return pend(c).filter(function(k){return k.meet||(k.tipo==='entrevista'&&c.meet)})[0]}
+function msgDef(c){var k=pend(c)[0],x=k?k.txt:'',mk=mtk(c);if(mk&&mk.man&&mk.meet)return 'meet';return /48/.test(x)?'seg48':/día 4/.test(x)?'seg4':/día 7/.test(x)?'seg7':ori(c)==='camp'?'c1':'seg48'}
+function msgTxt(c,id){var m=MSG.filter(function(x){return x[0]===id})[0]||MSG[0],n=(c.nombre||'').trim().split(' ')[0];n=n?n.charAt(0).toUpperCase()+n.slice(1).toLowerCase():'';var mk=mtk(c);return m[2].replace(/\[nombre\]/g,n).replace('[link]',mk?(mk.meet||c.meet):'[link]').replace('[cuando]',mk?'del '+['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][new Date(mk.f).getDay()]+' '+new Date(mk.f).getDate()+'/'+(new Date(mk.f).getMonth()+1)+' a las '+hora(mk.f):'[día y hora]')}
 function mailBlk(c){if(c.estado==='gano')return '';var fl=(c.ent||c.vis)?'Tuvo entrevista y no compró':'Consultó y no llegó a la entrevista';
   if(c.estado==='mails')return '<div class="blk"><h3>Mails informativos</h3><p class="muted">Está en la lista de mails: '+esc(c.flujo||fl)+'. No tiene seguimientos. Para volver a seguirlo, cambiá el estado arriba.'+(c.mail?'':' <b>Falta cargar el mail.</b>')+'</p></div>';
   return '<div class="blk"><h3>Mails informativos</h3><p class="muted">Si no hace falta seguirlo uno por uno, pasalo a la lista de mails. Se le quitan los seguimientos pendientes. Lista: '+fl+'.</p><div class="form"><button class="btn ghost" data-act="amails">Pasar a mails informativos</button></div></div>'}
@@ -239,7 +241,7 @@ function hecho(c,i){var k=c.tareas[i];k.hecha=true;log(c,'Hecho: '+k.txt);var ms
   toast(msg)}
 function agendar(c,tipo,f){c.tareas.forEach(function(k){if(!k.hecha&&k.txt==='Agendar la entrevista')k.hecha=true});
   var nk=t(tipo==='entrevista'?'Entrevista por videollamada':TIPO[tipo],f,tipo);nk.man=true;c.tareas.push(nk);
-  c.estado=tipo==='entrevista'?'agendada':tipo;log(c,'Se agendó: '+TIPO[tipo]+' para '+dia(f)+' '+hora(f));toast(TIPO[tipo]+' agendada para '+dia(f)+' a las '+hora(f)+'. En unos minutos queda bloqueada en el calendario.')}
+  c.estado=tipo==='entrevista'?'agendada':tipo;log(c,'Se agendó: '+TIPO[tipo]+' para '+dia(f)+' '+hora(f));toast(TIPO[tipo]+' agendada para '+dia(f)+' a las '+hora(f)+'. En unos minutos queda en el calendario'+(tipo==='visita'?'.':' con su link de Meet. Recargá para verlo.'))}
 function estado(c,e){c.estado=e;if(e==='gano'||e==='perdido'||e==='mails'){c.tareas=c.tareas.filter(function(k){return k.hecha})}
   if(e==='gano'){c.ent=true}log(c,'Estado: '+EST[e]);toast('Estado cambiado a: '+EST[e]+'.')}
 
@@ -288,7 +290,7 @@ function ficha(){var c=cur,d=document.getElementById('dlg');if(!c)return;var ps=
   '<div class="blk"><h3>Historial</h3><ul class="hist">'+c.hist.slice().sort(function(a,b){return b.f-a.f}).map(function(x){return '<li><time>'+dia(x.f)+' '+hora(x.f)+'</time><span>'+esc(x.x)+'</span></li>'}).join('')+'</ul></div></div>'}
 var avisoOn=false;
 function esAg(k){return k.tipo==='entrevista'||k.tipo==='visita'||k.tipo==='llamada'}
-function avItem(o){var c=o.c,k=o.k,l=k.f<T0;return '<div class="task av'+(l?' late':'')+'"><div data-act="open" data-id="'+c.id+'"><b>'+esc(c.nombre)+'</b> · '+esc(k.txt)+'<small>'+(l?'Atrasado, era '+dia(k.f):cuando(k))+(etq(c)?' · '+esc(etq(c)):'')+'</small>'+(ult(c)?'<em>Lo último: '+esc(ult(c))+'</em>':'')+'</div><span class="acts">'+(k.tipo==='entrevista'&&c.meet?'<button data-act="meet" data-id="'+c.id+'">Videollamada</button>':'<button data-act="wa" data-id="'+c.id+'">WhatsApp</button>')+'<button data-act="done" data-id="'+c.id+'" data-i="'+o.i+'">Hecho</button></span></div>'}
+function avItem(o){var c=o.c,k=o.k,l=k.f<T0;return '<div class="task av'+(l?' late':'')+'"><div data-act="open" data-id="'+c.id+'"><b>'+esc(c.nombre)+'</b> · '+esc(k.txt)+'<small>'+(l?'Atrasado, era '+dia(k.f):cuando(k))+(etq(c)?' · '+esc(etq(c)):'')+'</small>'+(ult(c)?'<em>Lo último: '+esc(ult(c))+'</em>':'')+'</div><span class="acts">'+(k.meet||(k.tipo==='entrevista'&&c.meet)?'<button data-act="meet" data-id="'+c.id+'">Videollamada</button>':'<button data-act="wa" data-id="'+c.id+'">WhatsApp</button>')+'<button data-act="done" data-id="'+c.id+'" data-i="'+o.i+'">Hecho</button></span></div>'}
 function aviso(){var d=document.getElementById('dlg'),a=todas().filter(function(o){return o.k.f<T0+DAY}),x=new Date();cur=null;avisoOn=true;
   var ag=a.filter(function(o){return esAg(o.k)&&o.k.f>=T0}),agV=a.filter(function(o){return esAg(o.k)&&o.k.f<T0}),late=a.filter(function(o){return !esAg(o.k)&&o.k.f<T0}),hoy=a.filter(function(o){return !esAg(o.k)&&o.k.f>=T0});
   var top=late.concat(hoy).sort(function(p,q){return calor(etq(p.c))-calor(etq(q.c))||p.k.f-q.k.f}).slice(0,5),resto=a.length-ag.length-top.length;
@@ -317,7 +319,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-ac
   else if(a==='open'){avisoOn=false;cur=c;ficha();if(!d.open)d.showModal();return}
   else if(a==='close'){d.close();cur=null;avisoOn=false;return}
   else if(a==='wa'){var wn=waNum(c.tel);if(!wn){toast('Falta cargar el teléfono de '+c.nombre.split(' ')[0]+'.');return}window.open('https://wa.me/'+wn,'_blank','noopener');return}
-  else if(a==='meet'){if(c&&c.meet)window.open(c.meet,'_blank','noopener');return}
+  else if(a==='meet'){var ml=c&&mtk(c);ml=ml?(ml.meet||c.meet):(c&&c.meet);if(ml)window.open(ml,'_blank','noopener');return}
   else if(a==='entrar'){entrarMail();return}
   else if(a==='salir'){SB.auth.signOut().then(function(){location.reload()});return}
   else if(a==='aviso'){aviso();return}
