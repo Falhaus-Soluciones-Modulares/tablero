@@ -211,7 +211,7 @@ function log(c,x){c.hist.push({f:Date.now(),x:x})}
 function pill(e){return '<span class="pill p-'+e+'">'+EST[e]+'</span>'}
 var tt;function toast(x){var el=document.getElementById('toast');el.textContent=x;clearTimeout(tt);tt=setTimeout(function(){el.textContent=''},4000)}
 
-function serie(c){c.tareas=c.tareas.filter(function(k){return k.hecha||k.tipo!=='seg'});c.tareas.push(t('Seguimiento a las 48 h',habil(at(2)),'seg'),t('Seguimiento día 4',habil(at(4)),'seg'),t('Seguimiento día 7',habil(at(7)),'seg'))}
+function serie(c,base){var b=T0;if(base&&base<T0){var bd=new Date(base);bd.setHours(0,0,0,0);b=bd.getTime()}c.tareas=c.tareas.filter(function(k){return k.hecha||k.tipo!=='seg'});var L=[['Seguimiento a las 48 h',2],['Seguimiento día 4',4],['Seguimiento día 7',7]].map(function(x){return t(x[0],habil(b+x[1]*DAY+10*36e5),'seg')}),vj=L.filter(function(k){return k.f<T0}),nv=L.filter(function(k){return k.f>=T0});if(vj.length){var u=vj[vj.length-1];u.f=habil(at(0));nv.unshift(u)}nv.forEach(function(k){c.tareas.push(k)})}
 function espera(k){var m=Math.round((Date.now()-k.f)/6e4);return 'Espera hace '+(m<60?m+' min':Math.round(m/60)+' h')}
 function habil(f){return new Date(f).getDay()===0?f+DAY:f}
 function ult(c){var h=c.hist;return h.length>1?h[h.length-1].x:''}
@@ -235,8 +235,8 @@ function resGuardar(){var c=resC,i=resI,v=document.getElementById('rs-r').value,
   document.getElementById('res').close();resC=null;return true}
 function hecho(c,i){var k=c.tareas[i];k.hecha=true;log(c,'Hecho: '+k.txt);var msg='Anotado.';
   if(k.tipo==='contestar'){c.estado='contactado';c.tareas.push(t('Agendar la entrevista',at(1),'seg'));msg='Anotado. Queda para mañana: agendar la entrevista.'}
-  if(k.tipo==='entrevista'){c.ent=true;c.estado='seg';serie(c);msg='Entrevista hecha. Se crearon solas las alertas de las 48 h, del día 4 y del día 7.'}
-  if(k.tipo==='visita'){c.vis=true;c.estado='seg';serie(c);msg='Visita hecha. Se crearon solas las alertas de las 48 h, del día 4 y del día 7.'}
+  if(k.tipo==='entrevista'){c.ent=true;c.estado='seg';serie(c,k.f);msg='Entrevista hecha. Se crearon solas las alertas de las 48 h, del día 4 y del día 7.'}
+  if(k.tipo==='visita'){c.vis=true;c.estado='seg';serie(c,k.f);msg='Visita hecha. Se crearon solas las alertas de las 48 h, del día 4 y del día 7.'}
   if(k.tipo==='llamada'){c.estado='seg';if(!pend(c).length)c.tareas.push(t('Seguimiento después de la llamada',at(3),'seg'));msg='Llamada hecha. Queda una alerta de seguimiento.'}
   toast(msg)}
 function agendar(c,tipo,f){c.tareas.forEach(function(k){if(!k.hecha&&k.txt==='Agendar la entrevista')k.hecha=true});
