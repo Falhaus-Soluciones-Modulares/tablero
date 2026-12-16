@@ -130,6 +130,7 @@ dialog::backdrop{background:rgba(26,26,26,.5)}
 #res textarea{min-height:70px}#res .form{margin-top:16px}
 .chips button{padding:7px 14px;font-size:15px}
 .res3{margin:4px 0 6px}.res3 .kpi b{font-size:26px}.mas{margin-top:10px;text-align:center}
+.p-propuesta{background:#fbe3c4;color:#6a3d05}
 </style>
 
 <div class="login gut" id="login" hidden><img src="img/logo.svg" alt="Falhaus"><h1>Tablero de seguimiento</h1><p class="muted" id="l-txt">Poné tu mail y te mandamos un link para entrar. No hace falta contraseña.</p><input type="email" id="l-mail" placeholder="tu mail" aria-label="Tu mail" autocomplete="email"><button class="btn" data-act="entrar">Mandarme el link</button><p class="muted" id="l-msg" role="status"></p></div>
@@ -148,7 +149,7 @@ dialog::backdrop{background:rgba(26,26,26,.5)}
 var SB=supabase.createClient('https://zdkemvxnrlvyvpqhoarh.supabase.co','sb_publishable_J5KrEsb3vUg1Y3_n2Abu1w_iECR3VSM'),YO='',snap={},busy=false,again=false,listo=false;
 var DAY=864e5,n0=new Date(),T0=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()).getTime();
 function at(d,h,m){return T0+d*DAY+(h==null?10:h)*36e5+(m||0)*6e4}
-var EST={nueva:'La atiende el bot',contactado:'Falta agendar la entrevista',agendada:'Entrevista agendada',seg:'En seguimiento',llamada:'Segunda llamada agendada',visita:'Visita agendada',gano:'Señó',perdido:'Perdido',mails:'En mails informativos'};
+var EST={nueva:'La atiende el bot',contactado:'Falta agendar la entrevista',agendada:'Entrevista agendada',seg:'En seguimiento',llamada:'Segunda llamada agendada',visita:'Visita agendada',gano:'Señó',propuesta:'Propuesta enviada',perdido:'Perdido',mails:'En mails informativos'};
 var MOT=['No le interesa','No tiene terreno','Precio','No contestó más','Compró en otro lado','Plazo de entrega'];
 var TIPO={entrevista:'Entrevista',llamada:'Segunda llamada',visita:'Visita al showroom'};
 var C=[],seq=0,tab='hoy',filtro='todos',busca='',cur=null;
@@ -213,7 +214,7 @@ function espera(k){var m=Math.round((Date.now()-k.f)/6e4);return 'Espera hace '+
 function habil(f){return new Date(f).getDay()===0?f+DAY:f}
 function ult(c){var h=c.hist;return h.length>1?h[h.length-1].x:''}
 var resC=null,resI=0;
-function resOps(k){var o=[['sig',k.tipo==='entrevista'||k.tipo==='visita'?'Sigue interesado: seguimiento a las 48 h, día 4 y día 7':'Sigue interesado: continuar el seguimiento'],['rell','Volver a llamarlo: elegir día y hora'],['vis','Agendó visita al showroom: elegir día y hora'],['noc','No contestó: reintentar mañana'],['gano','Señó (venta)']];
+function resOps(k){var o=[['sig',k.tipo==='entrevista'||k.tipo==='visita'?'Sigue interesado: seguimiento a las 48 h, día 4 y día 7':'Sigue interesado: continuar el seguimiento'],['prop','Le envié la propuesta: seguimiento a las 48 h, día 4 y día 7'],['rell','Volver a llamarlo: elegir día y hora'],['vis','Agendó visita al showroom: elegir día y hora'],['noc','No contestó: reintentar mañana'],['gano','Señó (venta)']];
   MOT.forEach(function(m){o.push(['per:'+m,'No sigue: '+m])});o.push(['mails','No seguirlo uno por uno: pasar a mails informativos']);return o}
 function resAbrir(c,i){var k=c.tareas[i],r=document.getElementById('res'),m=new Date(T0+DAY+10*36e5),p=function(n){return (n<10?'0':'')+n};resC=c;resI=i;
   r.innerHTML='<h2>¿Cómo terminó?</h2><p class="muted">'+esc(c.nombre)+' · '+esc(k.txt)+'</p><label for="rs-r">Resultado</label><select id="rs-r">'+resOps(k).map(function(o){return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'}).join('')+'</select><div id="rs-fw" hidden><label for="rs-f">Día y hora</label><input id="rs-f" type="datetime-local" value="'+m.getFullYear()+'-'+p(m.getMonth()+1)+'-'+p(m.getDate())+'T10:00"></div><label for="rs-n">Qué dijo (opcional)</label><textarea id="rs-n" placeholder="Lo más importante de la charla"></textarea><div class="form"><button class="btn" data-act="resok">Guardar</button><button class="btn ghost" data-act="rescan">Cancelar</button></div>';
@@ -223,8 +224,9 @@ function resGuardar(){var c=resC,i=resI,v=document.getElementById('rs-r').value,
   resOps(k).forEach(function(o){if(o[0]===v)lab=o[1]});
   hecho(c,i);if(n)log(c,'Nota: '+n);log(c,'Resultado: '+lab.split(':')[0]+(v.indexOf('per:')===0?': '+v.slice(4):''));
   if(v==='sig'){if(!pend(c).length){serie(c);c.estado='seg'}toast('Anotado. Sigue en seguimiento.')}
+  else if(v==='prop'){serie(c);c.estado='propuesta';c.propF=Date.now();toast('Anotado. Se crearon los seguimientos de la propuesta.')}
   else if(v==='rell'||v==='vis'){c.tareas=c.tareas.filter(function(x){return x.hecha||x.tipo!=='seg'});agendar(c,v==='vis'?'visita':'llamada',f)}
-  else if(v==='noc'){c.tareas.push(t('Reintentar: no contestó',habil(at(1)),'seg'));if(c.estado!=='seg'&&c.estado!=='agendada'&&c.estado!=='visita'&&c.estado!=='llamada')c.estado='seg';toast('Anotado. Queda para mañana.')}
+  else if(v==='noc'){c.tareas.push(t('Reintentar: no contestó',habil(at(1)),'seg'));if(c.estado!=='seg'&&c.estado!=='propuesta'&&c.estado!=='agendada'&&c.estado!=='visita'&&c.estado!=='llamada')c.estado='seg';toast('Anotado. Queda para mañana.')}
   else if(v==='gano'){estado(c,'gano')}
   else if(v.indexOf('per:')===0){c.motivo=v.slice(4);estado(c,'perdido')}
   else if(v==='mails'){c.flujo=(c.ent||c.vis)?'Tuvo entrevista y no compró':'Consultó y no llegó a la entrevista';estado(c,'mails')}
