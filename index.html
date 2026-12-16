@@ -238,8 +238,8 @@ function hecho(c,i){var k=c.tareas[i];k.hecha=true;log(c,'Hecho: '+k.txt);var ms
   if(k.tipo==='llamada'){c.estado='seg';if(!pend(c).length)c.tareas.push(t('Seguimiento después de la llamada',at(3),'seg'));msg='Llamada hecha. Queda una alerta de seguimiento.'}
   toast(msg)}
 function agendar(c,tipo,f){c.tareas.forEach(function(k){if(!k.hecha&&k.txt==='Agendar la entrevista')k.hecha=true});
-  c.tareas.push(t(tipo==='entrevista'?'Entrevista por videollamada':TIPO[tipo],f,tipo));
-  c.estado=tipo==='entrevista'?'agendada':tipo;log(c,'Se agendó: '+TIPO[tipo]+' para '+dia(f)+' '+hora(f));toast(TIPO[tipo]+' agendada para '+dia(f)+' a las '+hora(f)+'.')}
+  var nk=t(tipo==='entrevista'?'Entrevista por videollamada':TIPO[tipo],f,tipo);nk.man=true;c.tareas.push(nk);
+  c.estado=tipo==='entrevista'?'agendada':tipo;log(c,'Se agendó: '+TIPO[tipo]+' para '+dia(f)+' '+hora(f));toast(TIPO[tipo]+' agendada para '+dia(f)+' a las '+hora(f)+'. En unos minutos queda bloqueada en el calendario.')}
 function estado(c,e){c.estado=e;if(e==='gano'||e==='perdido'||e==='mails'){c.tareas=c.tareas.filter(function(k){return k.hecha})}
   if(e==='gano'){c.ent=true}log(c,'Estado: '+EST[e]);toast('Estado cambiado a: '+EST[e]+'.')}
 
