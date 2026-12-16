@@ -123,6 +123,11 @@ dialog::backdrop{background:rgba(26,26,26,.5)}
 .t-etq{background:#e9e9e4;color:#3d3d3a}.t-etq.hot{background:#f6d5c9;color:#7a2a12}
 #etf{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--white);max-width:230px}
 .p-mails{background:#dfe3f3;color:#2b3570}
+#res{max-width:480px;width:calc(100% - 32px);padding:22px;border:1px solid var(--line);border-radius:12px;background:var(--bone);color:var(--ink)}
+#res::backdrop{background:rgba(20,28,22,.55)}
+#res h2{margin:0 0 4px;font-size:20px}#res label{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
+#res select,#res input,#res textarea{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--white);font:inherit}
+#res textarea{min-height:70px}#res .form{margin-top:16px}
 </style>
 
 <div class="login gut" id="login" hidden><img src="img/logo.svg" alt="Falhaus"><h1>Tablero de seguimiento</h1><p class="muted" id="l-txt">Poné tu mail y te mandamos un link para entrar. No hace falta contraseña.</p><input type="email" id="l-mail" placeholder="tu mail" aria-label="Tu mail" autocomplete="email"><button class="btn" data-act="entrar">Mandarme el link</button><p class="muted" id="l-msg" role="status"></p></div>
@@ -132,6 +137,7 @@ dialog::backdrop{background:rgba(26,26,26,.5)}
 </div></div>
 <main class="gut" id="view" hidden></main>
 <dialog id="dlg" aria-label="Ficha del contacto"></dialog>
+<dialog id="res" aria-label="Resultado del contacto"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -204,6 +210,23 @@ function serie(c){c.tareas=c.tareas.filter(function(k){return k.hecha||k.tipo!==
 function espera(k){var m=Math.round((Date.now()-k.f)/6e4);return 'Espera hace '+(m<60?m+' min':Math.round(m/60)+' h')}
 function habil(f){return new Date(f).getDay()===0?f+DAY:f}
 function ult(c){var h=c.hist;return h.length>1?h[h.length-1].x:''}
+var resC=null,resI=0;
+function resOps(k){var o=[['sig',k.tipo==='entrevista'||k.tipo==='visita'?'Sigue interesado: seguimiento a las 48 h, día 4 y día 7':'Sigue interesado: continuar el seguimiento'],['rell','Volver a llamarlo: elegir día y hora'],['vis','Agendó visita al showroom: elegir día y hora'],['noc','No contestó: reintentar mañana'],['gano','Señó (venta)']];
+  MOT.forEach(function(m){o.push(['per:'+m,'No sigue: '+m])});o.push(['mails','No seguirlo uno por uno: pasar a mails informativos']);return o}
+function resAbrir(c,i){var k=c.tareas[i],r=document.getElementById('res'),m=new Date(T0+DAY+10*36e5),p=function(n){return (n<10?'0':'')+n};resC=c;resI=i;
+  r.innerHTML='<h2>¿Cómo terminó?</h2><p class="muted">'+esc(c.nombre)+' · '+esc(k.txt)+'</p><label for="rs-r">Resultado</label><select id="rs-r">'+resOps(k).map(function(o){return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'}).join('')+'</select><div id="rs-fw" hidden><label for="rs-f">Día y hora</label><input id="rs-f" type="datetime-local" value="'+m.getFullYear()+'-'+p(m.getMonth()+1)+'-'+p(m.getDate())+'T10:00"></div><label for="rs-n">Qué dijo (opcional)</label><textarea id="rs-n" placeholder="Lo más importante de la charla"></textarea><div class="form"><button class="btn" data-act="resok">Guardar</button><button class="btn ghost" data-act="rescan">Cancelar</button></div>';
+  if(!r.open)r.showModal()}
+function resGuardar(){var c=resC,i=resI,v=document.getElementById('rs-r').value,n=document.getElementById('rs-n').value.trim(),f=0,k=c.tareas[i],lab='';
+  if(v==='rell'||v==='vis'){var fv=document.getElementById('rs-f').value;if(!fv){toast('Elegí día y hora.');return false}f=new Date(fv).getTime()}
+  resOps(k).forEach(function(o){if(o[0]===v)lab=o[1]});
+  hecho(c,i);if(n)log(c,'Nota: '+n);log(c,'Resultado: '+lab.split(':')[0]+(v.indexOf('per:')===0?': '+v.slice(4):''));
+  if(v==='sig'){if(!pend(c).length){serie(c);c.estado='seg'}toast('Anotado. Sigue en seguimiento.')}
+  else if(v==='rell'||v==='vis'){c.tareas=c.tareas.filter(function(x){return x.hecha||x.tipo!=='seg'});agendar(c,v==='vis'?'visita':'llamada',f)}
+  else if(v==='noc'){c.tareas.push(t('Reintentar: no contestó',habil(at(1)),'seg'));if(c.estado!=='seg'&&c.estado!=='agendada'&&c.estado!=='visita'&&c.estado!=='llamada')c.estado='seg';toast('Anotado. Queda para mañana.')}
+  else if(v==='gano'){estado(c,'gano')}
+  else if(v.indexOf('per:')===0){c.motivo=v.slice(4);estado(c,'perdido')}
+  else if(v==='mails'){c.flujo=(c.ent||c.vis)?'Tuvo entrevista y no compró':'Consultó y no llegó a la entrevista';estado(c,'mails')}
+  document.getElementById('res').close();resC=null;return true}
 function hecho(c,i){var k=c.tareas[i];k.hecha=true;log(c,'Hecho: '+k.txt);var msg='Anotado.';
   if(k.tipo==='contestar'){c.estado='contactado';c.tareas.push(t('Agendar la entrevista',at(1),'seg'));msg='Anotado. Queda para mañana: agendar la entrevista.'}
   if(k.tipo==='entrevista'){c.ent=true;c.estado='seg';serie(c);msg='Entrevista hecha. Se crearon solas las alertas de las 48 h, del día 4 y del día 7.'}
@@ -285,7 +308,9 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-ac
   else if(a==='entrar'){entrarMail();return}
   else if(a==='salir'){SB.auth.signOut().then(function(){location.reload()});return}
   else if(a==='aviso'){aviso();return}
-  else if(a==='done'){hecho(c,+b.dataset.i)}
+  else if(a==='done'){resAbrir(c,+b.dataset.i);return}
+  else if(a==='rescan'){document.getElementById('res').close();resC=null;return}
+  else if(a==='resok'){if(!resGuardar())return}
   else if(a==='agendar'){var v=document.getElementById('ag-f').value;if(!v){toast('Elegí día y hora.');return}agendar(c,document.getElementById('ag-t').value,new Date(v).getTime())}
   else if(a==='nota'){var o=document.getElementById('ob').value.trim();if(!o){toast('Escribí la observación primero.');return}log(c,o);toast('Observación guardada.')}
   else if(a==='nuevo'){nuevo();return}
@@ -297,7 +322,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-ac
   else if(a==='mcopy'){navigator.clipboard.writeText(document.getElementById('ms-x').value).then(function(){toast('Mensaje copiado.')},function(){toast('No se pudo copiar. Seleccioná el texto y copialo a mano.')});return}
   else if(a==='mwa'){var mn=waNum(cur.tel);if(!mn){toast('Falta cargar el teléfono de '+cur.nombre.split(' ')[0]+'.');return}window.open('https://wa.me/'+mn+'?text='+encodeURIComponent(document.getElementById('ms-x').value),'_blank','noopener');return}
   render()});
-document.addEventListener('change',function(ev){if(ev.target.id==='ord'){orden=ev.target.value;render();return}if(ev.target.id==='etf'){etf=ev.target.value;render();return}if(!cur)return;if(ev.target.id==='ms-t'){document.getElementById('ms-x').value=msgTxt(cur,ev.target.value);return}if(ev.target.id==='es'){estado(cur,ev.target.value);render()}var F={'f-m':['modelo','Modelo'],'f-z':['zona','Zona'],'f-te':['terreno','Terreno'],'f-t':['tel','Teléfono'],'f-ma':['mail','Mail']}[ev.target.id];if(F){var nv=ev.target.value.trim();if(nv!==(cur[F[0]]||'')){cur[F[0]]=nv;toast('Dato guardado.');render()}}
+document.addEventListener('change',function(ev){if(ev.target.id==='rs-r'){document.getElementById('rs-fw').hidden=!(ev.target.value==='rell'||ev.target.value==='vis');return}if(ev.target.id==='ord'){orden=ev.target.value;render();return}if(ev.target.id==='etf'){etf=ev.target.value;render();return}if(!cur)return;if(ev.target.id==='ms-t'){document.getElementById('ms-x').value=msgTxt(cur,ev.target.value);return}if(ev.target.id==='es'){estado(cur,ev.target.value);render()}var F={'f-m':['modelo','Modelo'],'f-z':['zona','Zona'],'f-te':['terreno','Terreno'],'f-t':['tel','Teléfono'],'f-ma':['mail','Mail']}[ev.target.id];if(F){var nv=ev.target.value.trim();if(nv!==(cur[F[0]]||'')){cur[F[0]]=nv;toast('Dato guardado.');render()}}
   if(ev.target.id==='mo'){cur.motivo=ev.target.value;if(cur.motivo)log(cur,'Perdido: '+cur.motivo);render()}});
 document.addEventListener('input',function(ev){if(ev.target.id!=='q')return;busca=ev.target.value;var s=ev.target.selectionStart;render();var q=document.getElementById('q');q.focus();q.setSelectionRange(s,s)});
 document.getElementById('dlg').addEventListener('close',function(){cur=null;avisoOn=false});
