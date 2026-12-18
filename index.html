@@ -220,6 +220,7 @@ function habil(f){return new Date(f).getDay()===0?f+DAY:f}
 function ult(c){var h=c.hist;return h.length>1?h[h.length-1].x:''}
 var resC=null,resI=0;
 function resOps(k){var o=[['sig',k.tipo==='entrevista'||k.tipo==='visita'?'Sigue interesado: seguimiento a las 48 h, día 4 y día 7':'Sigue interesado: continuar el seguimiento'],['prop','Le envié la propuesta: seguimiento a las 48 h, día 4 y día 7'],['rell','Volver a llamarlo: elegir día y hora'],['vis','Agendó visita al showroom: elegir día y hora'],['noc','No contestó: reintentar mañana'],['gano','Señó (venta)']];
+  if(k.tipo==='entrevista'||k.tipo==='visita')o.splice(1,0,['nop',k.tipo==='visita'?'No vino al showroom: reagendar':'No se conectó a la videollamada: reagendar']);
   MOT.forEach(function(m){o.push(['per:'+m,'No sigue: '+m])});o.push(['mails','No seguirlo uno por uno: pasar a mails informativos']);return o}
 function resAbrir(c,i){var k=c.tareas[i],r=document.getElementById('res'),m=new Date(T0+DAY+10*36e5),p=function(n){return (n<10?'0':'')+n};resC=c;resI=i;
   r.innerHTML='<h2>¿Cómo terminó?</h2><p class="muted">'+esc(c.nombre)+' · '+esc(k.txt)+'</p><label for="rs-r">Resultado</label><select id="rs-r">'+resOps(k).map(function(o){return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'}).join('')+'</select><div id="rs-fw" hidden><label for="rs-f">Día y hora</label><input id="rs-f" type="datetime-local" value="'+m.getFullYear()+'-'+p(m.getMonth()+1)+'-'+p(m.getDate())+'T10:00"></div><label for="rs-n">Qué dijo (opcional)</label><textarea id="rs-n" placeholder="Lo más importante de la charla"></textarea><div class="form"><button class="btn" data-act="resok">Guardar</button><button class="btn ghost" data-act="rescan">Cancelar</button></div>';
@@ -227,10 +228,11 @@ function resAbrir(c,i){var k=c.tareas[i],r=document.getElementById('res'),m=new 
 function resGuardar(){var c=resC,i=resI,v=document.getElementById('rs-r').value,n=document.getElementById('rs-n').value.trim(),f=0,k=c.tareas[i],lab='';
   if(v==='rell'||v==='vis'){var fv=document.getElementById('rs-f').value;if(!fv){toast('Elegí día y hora.');return false}f=new Date(fv).getTime()}
   resOps(k).forEach(function(o){if(o[0]===v)lab=o[1]});
-  hecho(c,i);if(n)log(c,'Nota: '+n);log(c,'Resultado: '+lab.split(':')[0]+(v.indexOf('per:')===0?': '+v.slice(4):''));
+  if(v==='nop'){k.hecha=true;k.nop=true;c.plant=(c.plant||0)+1;log(c,'No se hizo: '+k.txt)}else hecho(c,i);if(n)log(c,'Nota: '+n);log(c,'Resultado: '+lab.split(':')[0]+(v.indexOf('per:')===0?': '+v.slice(4):''));
   if(v==='sig'){if(!pend(c).length){serie(c);c.estado='seg'}toast('Anotado. Sigue en seguimiento.')}
   else if(v==='prop'){serie(c);c.estado='propuesta';c.propF=Date.now();toast('Anotado. Se crearon los seguimientos de la propuesta.')}
   else if(v==='rell'||v==='vis'){c.tareas=c.tareas.filter(function(x){return x.hecha||x.tipo!=='seg'});agendar(c,v==='vis'?'visita':'llamada',f)}
+  else if(v==='nop'){c.tareas.push(t(k.tipo==='visita'?'Reagendar la visita: no vino':'Reagendar la entrevista: no se conectó',habil(at(1)),'seg'));c.estado=k.tipo==='visita'?'seg':'contactado';toast('Anotado. Queda para mañana: reagendar.')}
   else if(v==='noc'){c.tareas.push(t('Reintentar: no contestó',habil(at(1)),'seg'));if(c.estado!=='seg'&&c.estado!=='propuesta'&&c.estado!=='agendada'&&c.estado!=='visita'&&c.estado!=='llamada')c.estado='seg';toast('Anotado. Queda para mañana.')}
   else if(v==='gano'){estado(c,'gano')}
   else if(v.indexOf('per:')===0){c.motivo=v.slice(4);estado(c,'perdido')}
@@ -242,7 +244,7 @@ function hecho(c,i){var k=c.tareas[i];k.hecha=true;log(c,'Hecho: '+k.txt);var ms
   if(k.tipo==='visita'){c.vis=true;c.estado='seg';serie(c,k.f);msg='Visita hecha. Se crearon solas las alertas de las 48 h, del día 4 y del día 7.'}
   if(k.tipo==='llamada'){c.estado='seg';if(!pend(c).length)c.tareas.push(t('Seguimiento después de la llamada',at(3),'seg'));msg='Llamada hecha. Queda una alerta de seguimiento.'}
   toast(msg)}
-function agendar(c,tipo,f){c.tareas.forEach(function(k){if(!k.hecha&&k.txt==='Agendar la entrevista')k.hecha=true});
+function agendar(c,tipo,f){c.tareas.forEach(function(k){if(!k.hecha&&(k.txt==='Agendar la entrevista'||k.txt.indexOf('Reagendar')===0))k.hecha=true});
   var nk=t(tipo==='entrevista'?'Entrevista por videollamada':TIPO[tipo],f,tipo);nk.man=true;c.tareas.push(nk);
   c.estado=tipo==='entrevista'?'agendada':tipo;log(c,'Se agendó: '+TIPO[tipo]+' para '+dia(f)+' '+hora(f));toast(TIPO[tipo]+' agendada para '+dia(f)+' a las '+hora(f)+'. En unos minutos queda en el calendario'+(tipo==='visita'?'.':' con su link de Meet. Recargá para verlo.'))}
 function estado(c,e){c.estado=e;if(e==='gano'||e==='perdido'||e==='mails'){c.tareas=c.tareas.filter(function(k){return k.hecha})}
