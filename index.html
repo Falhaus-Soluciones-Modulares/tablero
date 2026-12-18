@@ -101,6 +101,7 @@ dialog::backdrop{background:rgba(26,26,26,.5)}
 .hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .hist li{display:grid;grid-template-columns:92px 1fr;gap:10px} .hist time{color:var(--muted);font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bone);padding:10px 16px;border-radius:8px;font-size:15px;max-width:calc(100vw - 32px);z-index:10}
+.toast{top:auto;right:auto;margin:0;border:0;overflow:visible}
 .toast:empty{display:none}
 @media (max-width:760px){
   .row .main{grid-template-columns:1fr}
@@ -143,7 +144,7 @@ dialog::backdrop{background:rgba(26,26,26,.5)}
 <main class="gut" id="view" hidden></main>
 <dialog id="dlg" aria-label="Ficha del contacto"></dialog>
 <dialog id="res" aria-label="Resultado del contacto"></dialog>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" popover="manual"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -211,7 +212,7 @@ function todas(){var r=[];C.forEach(function(c){c.tareas.forEach(function(k,i){i
 function byId(id){return C.filter(function(c){return c.id==id})[0]}
 function log(c,x){c.hist.push({f:Date.now(),x:x})}
 function pill(e){return '<span class="pill p-'+e+'">'+EST[e]+'</span>'}
-var tt;function toast(x){var el=document.getElementById('toast');el.textContent=x;clearTimeout(tt);tt=setTimeout(function(){el.textContent=''},4000)}
+var tt;function toast(x){var el=document.getElementById('toast');el.textContent=x;try{if(el.showPopover){if(el.matches(':popover-open'))el.hidePopover();el.showPopover()}}catch(e){}clearTimeout(tt);tt=setTimeout(function(){el.textContent='';try{el.hidePopover()}catch(e){}},5000)}
 
 function serie(c,base){var b=T0;if(base&&base<T0){var bd=new Date(base);bd.setHours(0,0,0,0);b=bd.getTime()}c.tareas=c.tareas.filter(function(k){return k.hecha||k.tipo!=='seg'});var L=[['Seguimiento a las 48 h',2],['Seguimiento día 4',4],['Seguimiento día 7',7]].map(function(x){return t(x[0],habil(b+x[1]*DAY+10*36e5),'seg')}),vj=L.filter(function(k){return k.f<T0}),nv=L.filter(function(k){return k.f>=T0});if(vj.length){var u=vj[vj.length-1];u.f=habil(at(0));nv.unshift(u)}nv.forEach(function(k){c.tareas.push(k)})}
 function espera(k){var m=Math.round((Date.now()-k.f)/6e4);return 'Espera hace '+(m<60?m+' min':Math.round(m/60)+' h')}
@@ -289,7 +290,7 @@ function ficha(){var c=cur,d=document.getElementById('dlg');if(!c)return;var ps=
   '<div class="data"><span><b>Tel.</b> '+esc(c.tel||'sin cargar')+'</span><button class="wa" data-act="wa" data-id="'+c.id+'">Escribirle por WhatsApp</button><span><b>Mail</b> '+esc(c.mail||'sin cargar')+'</span><span><b>Entró</b> '+dia(c.alta)+' '+hora(c.alta)+'</span><span><b>Último contacto</b> '+hace(c)+'</span></div>'+
   '<div class="blk"><h3>Contacto</h3><div class="form"><input id="f-t" placeholder="Teléfono" aria-label="Teléfono" value="'+esc(c.tel||'')+'"><input id="f-ma" type="email" placeholder="Mail" aria-label="Mail" value="'+esc(c.mail||'')+'"></div></div><div class="blk"><h3>Datos del proyecto</h3>'+(c.modelo&&c.zona&&c.terreno?'':'<p class="falta">El bot no pregunta estos datos. Completalos durante la entrevista.</p>')+'<div class="form"><select id="f-m" aria-label="Modelo">'+opts(MODS,c.modelo,'Modelo…')+'</select><input id="f-z" placeholder="Zona" aria-label="Zona" value="'+esc(c.zona)+'"><select id="f-te" aria-label="Terreno">'+opts(TERR,c.terreno,'Terreno…')+'</select></div></div>'+
   '<div class="blk"><h3>Próximos pasos</h3>'+(ps.length?ps.map(function(k){var i=c.tareas.indexOf(k);return '<div class="task'+(tarde(k)?' late':'')+'"><div>'+esc(k.txt)+'<small>'+(tarde(k)?'Atrasado, era '+dia(k.f):cuando(k))+'</small></div><span class="acts">'+(k.tipo==='entrevista'&&c.meet?'<button data-act="meet" data-id="'+c.id+'">Entrar a la videollamada</button>':'')+'<button data-act="done" data-id="'+c.id+'" data-i="'+i+'">Hecho</button></span></div>'}).join(''):'<p class="empty">No tiene ningún paso pendiente.</p>')+'</div>'+
-  '<div class="blk"><h3>Agendar</h3><div class="form"><select id="ag-t" aria-label="Qué agendar"><option value="llamada">Segunda llamada</option><option value="entrevista">Entrevista</option><option value="visita">Visita al showroom</option></select><input type="datetime-local" id="ag-f" aria-label="Día y hora" value="'+local(at(1,10))+'"><button class="btn" data-act="agendar">Agendar</button></div></div>'+
+  '<div class="blk"><h3>Agendar el próximo paso</h3><p class="muted">Elegí qué, el día y la hora, y tocá Agendar. Queda arriba, en "Próximos pasos".</p><div class="form"><select id="ag-t" aria-label="Qué agendar"><option value="llamada">Segunda llamada</option><option value="entrevista">Entrevista</option><option value="visita">Visita al showroom</option></select><input type="datetime-local" id="ag-f" aria-label="Día y hora" value="'+local(at(1,10))+'"><button class="btn" data-act="agendar">Agendar</button></div></div>'+
   '<div class="blk"><h3>Estado</h3><div class="form"><select id="es" aria-label="Estado">'+Object.keys(EST).map(function(e){return '<option value="'+e+'"'+(e===c.estado?' selected':'')+'>'+EST[e]+'</option>'}).join('')+'</select>'+(c.estado==='perdido'?'<select id="mo" aria-label="Motivo"><option value="">Motivo…</option>'+MOT.map(function(m){return '<option'+(m===c.motivo?' selected':'')+'>'+m+'</option>'}).join('')+'</select>':'')+'</div></div>'+
   msgBlk(c)+mailBlk(c)+'<div class="blk"><h3>Observaciones</h3><textarea id="ob" placeholder="Qué dijo, qué le falta para decidir, con quién lo tiene que hablar…" aria-label="Observaciones"></textarea><div><button class="btn ghost" data-act="nota">Guardar observación</button></div></div>'+
   '<div class="blk"><h3>Historial</h3><ul class="hist">'+c.hist.slice().sort(function(a,b){return b.f-a.f}).map(function(x){return '<li><time>'+dia(x.f)+' '+hora(x.f)+'</time><span>'+esc(x.x)+'</span></li>'}).join('')+'</ul></div></div>'}
