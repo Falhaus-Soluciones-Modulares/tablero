@@ -281,7 +281,7 @@ function vHoy(){var a=todas(),now=Date.now(),x=new Date(),cal=function(p,q){retu
   bloque('h2','Entrevistas y visitas que ya pasaron','Falta decir cómo terminaron. Recién ahí arranca el seguimiento.',agV,agV.length?'urg':'')+
   bloque('h3','Seguimientos para hacer hoy','Personas a las que hay que escribirles o llamarlas. Primero las de más interés.',seg,'')+
   bloque('h4','Seguimientos pendientes de la campaña','Contestaron el mensaje de la casa en stock y hay que responderles.',resp,'')+
-  bloque('h5','Lo que viene en los próximos 7 días','Reuniones y seguimientos ya agendados para los días que siguen.',prox,'')+'</div>'}
+  bloque('h5','Lo que viene en los próximos 7 días','Reuniones y seguimientos ya agendados para los días que siguen.',prox,'')+ultMov()+'</div>'}
 
 function norm(x){return String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function textos(o,a){if(typeof o==='string')a.push(o);else if(o&&typeof o==='object')for(var k in o)textos(o[k],a);return a}
@@ -303,7 +303,8 @@ function barra(l,n,tot){var pc=tot?Math.round(n/tot*100):0;return '<div><div cla
 function vGest(ok,late){var sin=C.filter(function(c){return c.ent&&c.estado!=='gano'&&c.estado!=='perdido'&&c.estado!=='mails'&&!pend(c).length}),act=[];
   C.forEach(function(c){c.hist.forEach(function(h,i){if(i>0)act.push({c:c,h:h})})});act.sort(function(x,y){return y.h.f-x.h.f});
   var pc=ok+late?Math.round(ok/(ok+late)*100):100,sem=act.filter(function(o){return o.h.f>=T0-6*DAY}).length;
-  return '<div class="group"><header><h2>Gestión del vendedor</h2><span class="muted">lo que se hizo y lo que quedó sin hacer</span></header><div class="kpis"><div class="kpi"><b>'+pc+' %</b><span>Seguimientos hechos a tiempo</span></div><div class="kpi'+(late?' alert':'')+'"><b>'+late+'</b><span>Seguimientos atrasados hoy</span></div><div class="kpi'+(sin.length?' alert':'')+'"><b>'+sin.length+'</b><span>Conversados sin próximo paso</span></div><div class="kpi"><b>'+sem+'</b><span>Movimientos en los últimos 7 días</span></div></div>'+'<p class="muted">El detalle de cada movimiento y quién lo hizo está en la pestaña Movimientos.</p></div>'}
+  return '<div class="group"><header><h2>Gestión del vendedor</h2><span class="muted">lo que se hizo y lo que quedó sin hacer</span></header><div class="kpis"><div class="kpi"><b>'+pc+' %</b><span>Seguimientos hechos a tiempo</span></div><div class="kpi'+(late?' alert':'')+'"><b>'+late+'</b><span>Seguimientos atrasados hoy</span></div><div class="kpi'+(sin.length?' alert':'')+'"><b>'+sin.length+'</b><span>Conversados sin próximo paso</span></div><div class="kpi"><b>'+sem+'</b><span>Movimientos en los últimos 7 días</span></div></div>'+
+  movs(act)+'</div>'}
 var movD=0;
 function quien(h){if(h.u){var n=String(h.u).split('@')[0].split('.')[0];return n.charAt(0).toUpperCase()+n.slice(1)}return /^(El bot|Se cargó a mano en la agenda|Se reprogramó|Recibió la campaña|Contestó la campaña|Planilla)/.test(h.x)?'Automático':'Sin registro'}
 function movs(act){var d0=movD===1?T0-DAY:movD===7?T0-6*DAY:T0,d1=movD===1?T0:T0+DAY,L=act.filter(function(o){return o.h.f>=d0&&o.h.f<d1}),por={},tope=verMas.mov?L.length:30;L.forEach(function(o){var q=quien(o.h);por[q]=(por[q]||0)+1});
@@ -344,10 +345,10 @@ function aviso(){var d=document.getElementById('dlg'),a=todas().filter(function(
 
 function nuevo(){var d=document.getElementById('dlg');cur=null;d.innerHTML='<div class="fx"><header><div><h1>Agregar contacto a mano</h1><p class="muted">Las de Meta las atiende y las agenda el bot, y entran solas. Esto es para las que llegan por otro lado.</p></div><button class="x" data-act="close" aria-label="Cerrar">×</button></header><div class="form"><input id="n-n" placeholder="Nombre y apellido" aria-label="Nombre y apellido"><input id="n-t" type="tel" placeholder="Teléfono (con código de área)" aria-label="Teléfono"></div><div class="form"><input id="n-ma" type="email" placeholder="Mail" aria-label="Mail" style="flex:1"></div><div class="form"><select id="n-m" aria-label="Modelo"><option>Nómada</option><option>Refugio</option><option>Altavista</option><option>Nova</option><option>Horizonte</option></select><input id="n-z" placeholder="Zona" aria-label="Zona"><select id="n-te" aria-label="Terreno"><option>Tiene terreno</option><option>Está comprando terreno</option><option>No tiene terreno</option></select></div><div class="form"><input id="n-o" placeholder="De dónde llegó y qué pidió (opcional)" aria-label="De dónde llegó y qué pidió" style="flex:1"></div><div><button class="btn" data-act="crear">Guardar</button></div></div>';if(!d.open)d.showModal()}
 
-var TABS=[['hoy','Hoy'],['contactos','Contactos'],['cal','Calendario'],['mov','Movimientos'],['rep','Reportes']];
+var TABS=[['hoy','Hoy'],['contactos','Contactos'],['cal','Calendario'],['rep','Reportes']];
 function render(){var late=todas().filter(function(o){return o.k.f<T0}).length+C.filter(function(c){return c.estado==='nueva'&&pend(c)[0]&&pend(c)[0].f>=T0}).length;
   document.getElementById('tabs').innerHTML=TABS.map(function(x){return '<button role="tab" data-act="tab" data-t="'+x[0]+'" aria-selected="'+(tab===x[0])+'">'+x[1]+(x[0]==='hoy'&&late?'<span class="n">'+late+'</span>':'')+'</button>'}).join('');
-  document.getElementById('view').innerHTML=tab==='hoy'?vHoy():tab==='contactos'?vContactos():tab==='cal'?vCal():tab==='mov'?vMov():vRep();
+  document.getElementById('view').innerHTML=tab==='hoy'?vHoy():tab==='contactos'?vContactos():tab==='cal'?vCal():vRep();
   if(cur&&document.getElementById('dlg').open)ficha();else if(avisoOn&&document.getElementById('dlg').open)aviso();sync()}
 function csv(){var q=function(s){return '"'+String(s).replace(/"/g,'""')+'"'},L=[['Nombre','Teléfono','Modelo','Zona','Terreno','Entró','Estado','Motivo','Próximo paso','Fecha del próximo paso'].map(q).join(';')];
   C.forEach(function(c){var k=pend(c)[0];L.push([c.nombre,c.tel,c.modelo,c.zona,c.terreno,new Date(c.alta).toLocaleDateString('es-AR'),EST[c.estado],c.motivo,k?k.txt:'',k?new Date(k.f).toLocaleDateString('es-AR'):''].map(q).join(';'))});
@@ -380,7 +381,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-ac
   else if(a==='calp'){calOff--}
   else if(a==='caln'){calOff++}
   else if(a==='calh'){calOff=0}
-  else if(a==='movq'){movQ=b.dataset.q;verMas.mov=false}
+  else if(a==='ummas'){umN+=10}
   else if(a==='movd'){movD=+b.dataset.d;verMas.mov=false}
   else if(a==='nota'){var o=document.getElementById('ob').value.trim();if(!o){toast('Escribí la observación primero.');return}log(c,o);toast('Observación guardada.')}
   else if(a==='nuevo'){nuevo();return}
@@ -424,18 +425,11 @@ document.addEventListener('visibilitychange',function(){if(document.hidden||!lis
   var h=new Date();if(new Date(h.getFullYear(),h.getMonth(),h.getDate()).getTime()!==T0&&!sucio()){location.reload();return}
   if(!sucio())cargar().then(render).catch(function(){})});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='l-mail')entrarMail()});
-var movQ='';
-function vMov(){var act=[],ul={},por={};C.forEach(function(c){c.hist.forEach(function(h,i){if(i>0)act.push({c:c,h:h})})});act.sort(function(x,y){return y.h.f-x.h.f});
-  act.forEach(function(o){if(o.h.u&&o.h.u!=='soporte'){var q=quien(o.h);if(!ul[q])ul[q]=o.h.f}});
-  var d0=movD===1?T0-DAY:movD===7?T0-6*DAY:T0,d1=movD===1?T0:T0+DAY,P=act.filter(function(o){return o.h.f>=d0&&o.h.f<d1});P.forEach(function(o){var q=quien(o.h);por[q]=(por[q]||0)+1});
-  var qs=Object.keys(por);if(movQ&&qs.indexOf(movQ)<0)qs.push(movQ);var L=movQ?P.filter(function(o){return quien(o.h)===movQ}):P,tope=verMas.mov?L.length:40,un=Object.keys(ul);
-  return '<div class="group"><header><h2>Movimientos</h2><span class="muted">qué se hizo en el tablero y quién lo hizo</span></header></div>'+
-  '<div class="card"><h3>Último movimiento de cada persona</h3>'+(un.length?'<ul class="hist mv">'+un.map(function(q){return '<li><time>'+dia(ul[q])+' · '+hora(ul[q])+'</time><span><b>'+esc(q)+'</b></span><span><button class="lk" data-act="movq" data-q="'+esc(q)+'">Ver sus movimientos</button></span></li>'}).join('')+'</ul>':'<p class="empty">Todavía nadie guardó nada con su usuario.</p>')+'</div>'+
-  '<div class="card"><h3>Detalle</h3><p class="muted">Cuándo</p><div class="chips">'+[[0,'Hoy'],[1,'Ayer'],[7,'Últimos 7 días']].map(function(x){return '<button data-act="movd" data-d="'+x[0]+'" aria-pressed="'+(movD===x[0])+'">'+x[1]+'</button>'}).join('')+'</div><p class="muted">Quién</p><div class="chips"><button data-act="movq" data-q="" aria-pressed="'+(!movQ)+'">Todos ('+P.length+')</button>'+qs.map(function(q){return '<button data-act="movq" data-q="'+esc(q)+'" aria-pressed="'+(movQ===q)+'">'+esc(q)+' ('+(por[q]||0)+')</button>'}).join('')+'</div>'+
-  (L.length?'<ul class="hist mv">'+L.slice(0,tope).map(function(o){return '<li><time>'+dia(o.h.f)+' · '+hora(o.h.f)+'</time><span><b>'+esc(quien(o.h))+'</b></span><span><button class="lk" data-act="open" data-id="'+o.c.id+'">'+esc(o.c.nombre)+'</button> · '+esc(o.h.x)+'</span></li>'}).join('')+'</ul>'+(L.length>40?'<div><button class="btn ghost" data-act="vermas" data-g="mov">'+(verMas.mov?'Mostrar menos':'Ver los '+(L.length-40)+' restantes')+'</button></div>':''):'<p class="empty">No hubo movimientos'+(movQ?' de '+esc(movQ):'')+' en este período.</p>')+
-  '<p class="muted">"Automático" es lo que carga el bot o la agenda. "Sin registro" son movimientos anteriores al 18/12, cuando todavía no se guardaba quién los hacía.</p></div>'}
+var umN=10;
+function ultMov(){var L=[];C.forEach(function(c){var h=c.hist[c.hist.length-1];if(h)L.push({c:c,h:h})});L.sort(function(x,y){return y.h.f-x.h.f});
+  return '<div class="card um"><h3>Últimos movimientos</h3><p class="muted">Lo último que se hizo con cada contacto, del más reciente al más viejo. Tocá uno para abrir su ficha.</p>'+(L.length?'<div class="l2">'+L.slice(0,umN).map(function(o){return '<button class="r2" data-act="open" data-id="'+o.c.id+'"><span><b>'+esc(o.c.nombre)+'</b><small>'+dia(o.h.f)+' · '+hora(o.h.f)+'</small></span><span>'+esc(o.h.x)+'<small>'+esc(quien(o.h))+'</small></span><span class="go">Abrir ›</span></button>'}).join('')+'</div>'+(L.length>umN?'<div><button class="btn ghost" data-act="ummas">Cargar más</button></div>':''):'<p class="empty">Todavía no hay movimientos.</p>')+'</div>'}
 
 })();
 </script>
-<style>#ag-w[hidden],#ag-p[hidden]{display:none}.sub>select{width:100%}</style><style>.ha{display:inline-flex;gap:6px;margin-left:10px}.ha button,.undo button{font:inherit;font-size:12px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--white);color:var(--forest);cursor:pointer}.undo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;padding:9px 12px;border:1px dashed var(--line);border-radius:8px;background:var(--bone-soft);font-size:14px}#cf{border:0;border-radius:12px;padding:0;width:min(440px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.35)}#cf::backdrop{background:rgba(0,0,0,.45)}.cf{display:flex;flex-direction:column;gap:12px;padding:22px}.cf h2{margin:0;font-size:19px}.cf p{margin:0}.cf textarea{width:100%;min-height:90px;box-sizing:border-box;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px}.cfb{display:flex;justify-content:flex-end;gap:10px}</style>
+<style>#ag-w[hidden],#ag-p[hidden]{display:none}.sub>select{width:100%}</style><style>.ha{display:inline-flex;gap:6px;margin-left:10px}.ha button,.undo button{font:inherit;font-size:12px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--white);color:var(--forest);cursor:pointer}.undo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;padding:9px 12px;border:1px dashed var(--line);border-radius:8px;background:var(--bone-soft);font-size:14px}#cf{border:0;border-radius:12px;padding:0;width:min(440px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.35)}#cf::backdrop{background:rgba(0,0,0,.45)}.cf{display:flex;flex-direction:column;gap:12px;padding:22px}.cf h2{margin:0;font-size:19px}.cf p{margin:0}.cf textarea{width:100%;min-height:90px;box-sizing:border-box;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px}.cfb{display:flex;justify-content:flex-end;gap:10px}</style><style>.um{margin-top:18px}.um>div:last-child{margin-top:10px}</style>
 </html>
