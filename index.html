@@ -426,8 +426,8 @@ document.addEventListener('visibilitychange',function(){if(document.hidden||!lis
   if(!sucio())cargar().then(render).catch(function(){})});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='l-mail')entrarMail()});
 var umN=10;
-function ultMov(){var L=[];C.forEach(function(c){var h=c.hist[c.hist.length-1];if(h)L.push({c:c,h:h})});L.sort(function(x,y){return y.h.f-x.h.f});
-  return '<div class="card um"><h3>Últimos movimientos</h3><p class="muted">Lo último que se hizo con cada contacto, del más reciente al más viejo. Tocá uno para abrir su ficha.</p>'+(L.length?'<div class="l2">'+L.slice(0,umN).map(function(o){return '<button class="r2" data-act="open" data-id="'+o.c.id+'"><span><b>'+esc(o.c.nombre)+'</b><small>'+dia(o.h.f)+' · '+hora(o.h.f)+'</small></span><span>'+esc(o.h.x)+'<small>'+esc(quien(o.h))+'</small></span><span class="go">Abrir ›</span></button>'}).join('')+'</div>'+(L.length>umN?'<div><button class="btn ghost" data-act="ummas">Cargar más</button></div>':''):'<p class="empty">Todavía no hay movimientos.</p>')+'</div>'}
+function ultMov(){var L=[];var vale=function(h){var u=String(h.u||'').toLowerCase();return u?/@falhaus\.com$/.test(u)&&u.indexOf('juanpablo')!==0:quien(h)==='Automático'};C.forEach(function(c){for(var i=c.hist.length-1;i>=0;i--)if(vale(c.hist[i])){L.push({c:c,h:c.hist[i]});break}});L.sort(function(x,y){return y.h.f-x.h.f});
+  return '<div class="card um"><h3>Últimos movimientos</h3><p class="muted">Lo último que hizo Fede o el bot con cada contacto, del más reciente al más viejo. Tocá uno para abrir su ficha.</p>'+(L.length?'<div class="l2">'+L.slice(0,umN).map(function(o){return '<button class="r2" data-act="open" data-id="'+o.c.id+'"><span><b>'+esc(o.c.nombre)+'</b><small>'+dia(o.h.f)+' · '+hora(o.h.f)+'</small></span><span>'+esc(o.h.x)+'<small>'+(quien(o.h)==='Automático'?'Bot':esc(quien(o.h)))+'</small></span><span class="go">Abrir ›</span></button>'}).join('')+'</div>'+(L.length>umN?'<div><button class="btn ghost" data-act="ummas">Cargar más</button></div>':''):'<p class="empty">Todavía no hay movimientos.</p>')+'</div>'}
 
 })();
 </script>
